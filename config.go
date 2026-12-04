@@ -9,15 +9,18 @@ import (
 	"strings"
 )
 
-// parseAliases reads aliases from a reader, ignoring comments,
+// parseAliases reads and validates aliases from a reader, ignoring comments,
 // empty lines and duplicate entries.
 func parseAliases(r io.Reader) ([]string, error) {
 	var aliases []string
 
 	seen := make(map[string]struct{})
 	scanner := bufio.NewScanner(r)
+	lineNumber := 0
 
 	for scanner.Scan() {
+		lineNumber++
+
 		line, _, _ := strings.Cut(scanner.Text(), "#")
 		alias := strings.TrimSpace(line)
 
@@ -25,11 +28,18 @@ func parseAliases(r io.Reader) ([]string, error) {
 			continue
 		}
 
-		if _, exists := seen[alias]; exists {
+		if err := validateDNSLabel(alias); err != nil {
+			return nil, fmt.Errorf("line %d: invalid alias %q: %w",
+				lineNumber, alias, err)
+		}
+
+		key := strings.ToLower(alias)
+
+		if _, exists := seen[key]; exists {
 			continue
 		}
 
-		seen[alias] = struct{}{}
+		seen[key] = struct{}{}
 		aliases = append(aliases, alias)
 	}
 
