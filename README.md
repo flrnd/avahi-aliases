@@ -142,8 +142,9 @@ Avahi handles multicast DNS communication and record publication.
 - [x] DNS wire-format encoding.
 - [x] CNAME record publication.
 - [x] Configuration file support.
-- [ ] Configuration and DNS name validation.
-- [ ] Unit tests.
+- [x] Configuration and DNS label validation.
+- [x] Unit tests for DNS and configuration.
+- [ ] Full DNS name validation.
 - [ ] Configurable configuration file path.
 - [ ] Graceful shutdown.
 - [ ] Event-driven registration monitoring.
