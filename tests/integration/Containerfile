@@ -1,0 +1,18 @@
+FROM docker.io/library/debian:trixie-slim
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        dbus \
+        avahi-daemon \
+        avahi-utils \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN useradd --system \
+    --user-group \
+    --no-create-home \
+    --shell /usr/sbin/nologin \
+    avahi-aliases
+
+WORKDIR /workspace
+
+CMD ["sleep", "infinity"]
