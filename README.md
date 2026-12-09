@@ -249,6 +249,47 @@ sudo systemctl restart avahi-daemon
 This restricts all Avahi advertisements to the specified interface,
 not just the aliases published by `avahi-aliases`.
 
+## Development
+
+### Requirements
+
+- Go 1.26 or later
+- Make
+- Podman (for integration tests)
+
+### Development commands
+
+| Command                  | Description                                       |
+| ------------------------ | ------------------------------------------------- |
+| `make build`             | Build the application.                            |
+| `make test`              | Run unit tests with the race detector.            |
+| `make coverage`          | Generate and display test coverage.               |
+| `make clean`             | Remove generated build artifacts.                 |
+| `make integration-build` | Build the application and integration test image. |
+| `make integration-test`  | Run the integration tests.                        |
+
+Generated build artifacts are stored in the `bin/` directory.
+
+### Integration tests
+
+The integration tests run in an isolated Debian container with D-Bus
+and Avahi. They verify alias registration, mDNS resolution and graceful
+shutdown using an unprivileged application process.
+
+To run the integration tests:
+
+​`sh
+make integration-test
+​`
+
+The test environment is created and removed automatically. No host
+Avahi configuration or privileged container is required.
+
+Integration test scripts and configuration fixtures are located in
+`tests/integration/`.
+
+Podman is currently the supported container engine.
+
 ## Roadmap
 
 - [x] Avahi D-Bus integration.
