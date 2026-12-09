@@ -301,7 +301,7 @@ Podman is currently the supported container engine.
 - [x] Unit tests for DNS and configuration.
 - [ ] Full DNS name validation.
 - [ ] Configurable configuration file path.
-- [ ] Graceful shutdown.
+- [x] Graceful shutdown.
 - [ ] Event-driven registration monitoring.
 - [ ] Avahi restart recovery.
 - [ ] Systemd service and installation instructions.
