@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"log"
 
 	"github.com/godbus/dbus/v5"
 )
@@ -107,4 +108,22 @@ func (c *AvahiClient) State() (int32, error) {
 	).Store(&state)
 
 	return state, err
+}
+
+// RegisterAliases adds the provided aliases to the Avahi entry group
+// and commits the group for publication.
+func (c *AvahiClient) RegisterAliases(aliases []string) error {
+	for _, alias := range aliases {
+		if err := c.AddAlias(alias); err != nil {
+			return fmt.Errorf("add alias %q: %w", alias, err)
+		}
+
+		log.Printf("Registering %s.%s", alias, c.Hostname())
+	}
+
+	if err := c.Commit(); err != nil {
+		return fmt.Errorf("commit entry group: %w", err)
+	}
+
+	return nil
 }
