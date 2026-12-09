@@ -1,48 +1,55 @@
 package main
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"log"
-	"time"
+	"os"
+	"os/signal"
+	"syscall"
 )
 
 func main() {
-	client, err := NewAvahiClient()
-	if err != nil {
+	ctx, stop := signal.NotifyContext(
+		context.Background(),
+		os.Interrupt,
+		syscall.SIGTERM,
+	)
+	defer stop()
+
+	if err := run(ctx); err != nil {
+		stop()
 		log.Fatal(err)
 	}
+}
+
+func run(ctx context.Context) (err error) {
+	aliases, err := loadAliases("aliases.conf")
+	if err != nil {
+		return err
+	}
+
+	client, err := NewAvahiClient()
+	if err != nil {
+		return err
+	}
+
 	defer func() {
-		if err := client.Close(); err != nil {
-			log.Printf("Failed to close Avahi client: %v", err)
+		if closeErr := client.Close(); closeErr != nil {
+			err = errors.Join(err, fmt.Errorf("close Avahi client: %w", closeErr))
 		}
 	}()
 
 	log.Printf("Avahi hostname: %s", client.Hostname())
 
-	aliases, err := loadAliases("aliases.conf")
-	if err != nil {
-		log.Fatal(err)
+	if err := client.RegisterAliases(aliases); err != nil {
+		return err
 	}
 
-	for _, alias := range aliases {
-		if err := client.AddAlias(alias); err != nil {
-			log.Fatalf("Add alias %q: %v", alias, err)
-		}
+	<-ctx.Done()
 
-		log.Printf("Registering %s.%s", alias, client.Hostname())
-	}
+	log.Println("Shutting down Avahi aliases publisher")
 
-	if err := client.Commit(); err != nil {
-		log.Fatal(err)
-	}
-
-	time.Sleep(3 * time.Second)
-
-	state, err := client.State()
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	log.Printf("Entry group state: %d", state)
-
-	select {}
+	return nil
 }
