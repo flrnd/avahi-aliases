@@ -23,111 +23,18 @@ It is designed to run as a system daemon and is particularly useful for self-hos
 - Linux
 - Avahi daemon
 - System D-Bus
-- Go 1.24 or later to build from source
 - mDNS support on client devices
-- systemd for managed service deployment
-
-## Client setup
-
-Clients must support multicast DNS (mDNS) to resolve the published
-aliases. Depending on the operating system and network configuration,
-mDNS resolution may need to be enabled explicitly.
-
-> **Note:** This guide assumes your system uses `systemd-resolved` and
-> NetworkManager. For other setups, refer to your distribution's
-> documentation.
-
-### systemd-resolved
-
-On Linux distributions using `systemd-resolved`, such as Fedora and
-Ubuntu, enable mDNS resolution by creating a configuration drop-in:
-
-```sh
-sudo mkdir -p /etc/systemd/resolved.conf.d
-```
-
-Create `/etc/systemd/resolved.conf.d/mdns.conf` with the following content:
-
-```ini
-[Resolve]
-MulticastDNS=resolve
-```
-
-Restart `systemd-resolved`:
-
-```sh
-sudo systemctl restart systemd-resolved
-```
-
-The `resolve` setting enables mDNS resolution without enabling hostname
-advertisement.
-
-### NetworkManager
-
-If NetworkManager manages your network interfaces, mDNS resolution
-must also be enabled for the corresponding connection.
-
-List active connections:
-
-```sh
-nmcli connection show --active
-```
-
-Enable mDNS resolution for the desired connection:
-
-```sh
-sudo nmcli connection modify "<connection-name>" connection.mdns 1
-```
-
-Apply the updated configuration:
-
-```sh
-sudo nmcli device reapply "<interface-name>"
-```
-
-Verify that mDNS resolution is enabled globally and on the corresponding
-network interface:
-
-```sh
-resolvectl status
-```
-
-Both should report `mDNS=resolve` or `+mDNS`.
-
-### Verifying resolution
-
-Assuming the canonical hostname is `server.local` and the configured
-alias is `web`, verify that both names resolve:
-
-```sh
-resolvectl query server.local
-resolvectl query web.server.local
-```
-
-You can also verify resolution through the system's name service
-switch (NSS):
-
-```sh
-getent ahostsv4 web.server.local
-```
-
-Both hostnames should resolve to the same address.
-
-> **Note:** Some mDNS implementations may restrict resolution of
-> multi-label `.local` names. Client compatibility depends on the
-> resolver and its configuration.
+- systemd (optional, for managed service deployment)
 
 ## Building
 
-```sh
-go build -o avahi-aliases .
-```
-
-To build without CGO:
+Building from source requires Go 1.26 or later and Make.
 
 ```sh
-CGO_ENABLED=0 go build -o avahi-aliases .
+make build
 ```
+
+The resulting binary is available at `bin/avahi-aliases`.
 
 ## Configuration
 
@@ -158,7 +65,7 @@ The canonical hostname is retrieved directly from Avahi.
 For manual execution, place `aliases.conf` in the working directory and run:
 
 ```sh
-./avahi-aliases
+./bin/avahi-aliases
 ```
 
 Example output:
@@ -168,48 +75,13 @@ Example output:
 2026/12/04 16:46:55 Registering web.foobar.local
 2026/12/04 16:46:55 Registering mail.foobar.local
 2026/12/04 16:46:55 Registering storage.foobar.local
-2026/12/04 16:46:58 Entry group state: 2
 ```
-
-Entry group state `2` indicates that the records have been successfully established.
 
 The process must remain running to keep the aliases registered.
 
-## Systemd integration
+To resolve the published aliases from other devices on the local network, refer to the [client setup guide](docs/CLIENT.md).
 
-The intended deployment method is a systemd-managed service, providing automatic startup, process supervision and integration with the Avahi daemon lifecycle.
-
-The planned installation layout is:
-
-| File          | Installation path                           |
-| ------------- | ------------------------------------------- |
-| Binary        | `/usr/local/bin/avahi-aliases`              |
-| Configuration | `/etc/avahi-aliases/aliases.conf`           |
-| Systemd unit  | `/etc/systemd/system/avahi-aliases.service` |
-
-The service will provide:
-
-- Automatic startup alongside Avahi.
-- Automatic restart on failure.
-- Graceful shutdown and resource cleanup.
-- Recovery following Avahi restarts.
-- Systemd security hardening.
-
-Systemd integration is currently under development and will be included in the initial release.
-
-## Verifying resolution
-
-From another device on the local network with mDNS resolution enabled:
-
-```sh
-resolvectl query web.foobar.local
-```
-
-Alternatively, on Linux:
-
-```sh
-getent ahostsv4 web.foobar.local
-```
+For deployment as a managed system service, refer to the [systemd integration guide](docs/SYSTEMD.md).
 
 ## How it works
 
@@ -225,70 +97,9 @@ Avahi handles multicast DNS communication and record publication.
 - Client resolvers must support multi-label mDNS names and CNAME resolution.
 - mDNS records are not authenticated.
 
-### Hosts with multiple network interfaces
+If you encounter issues with alias registration or resolution, refer to the [troubleshooting guide](docs/TROUBLESHOOTING.md).
 
-On hosts running Kubernetes, containers or virtual machines, Avahi
-may advertise addresses from virtual network interfaces alongside
-physical network interfaces.
-
-If mDNS resolution is unreliable, consider restricting Avahi to
-the intended network interfaces.
-
-In `/etc/avahi/avahi-daemon.conf`, under the `[server]` section:
-
-```ini
-allow-interfaces=eth0
-```
-
-Replace `eth0` with your LAN interface and restart Avahi:
-
-```sh
-sudo systemctl restart avahi-daemon
-```
-
-This restricts all Avahi advertisements to the specified interface,
-not just the aliases published by `avahi-aliases`.
-
-## Development
-
-### Requirements
-
-- Go 1.26 or later
-- Make
-- Podman (for integration tests)
-
-### Development commands
-
-| Command                  | Description                                       |
-| ------------------------ | ------------------------------------------------- |
-| `make build`             | Build the application.                            |
-| `make test`              | Run unit tests with the race detector.            |
-| `make coverage`          | Generate and display test coverage.               |
-| `make clean`             | Remove generated build artifacts.                 |
-| `make integration-build` | Build the application and integration test image. |
-| `make integration-test`  | Run the integration tests.                        |
-
-Generated build artifacts are stored in the `bin/` directory.
-
-### Integration tests
-
-The integration tests run in an isolated Debian container with D-Bus
-and Avahi. They verify alias registration, mDNS resolution and graceful
-shutdown using an unprivileged application process.
-
-To run the integration tests:
-
-​`sh
-make integration-test
-​`
-
-The test environment is created and removed automatically. No host
-Avahi configuration or privileged container is required.
-
-Integration test scripts and configuration fixtures are located in
-`tests/integration/`.
-
-Podman is currently the supported container engine.
+For development workflows, testing and debugging, refer to the [development guide](docs/DEVELOPMENT.md).
 
 ## Roadmap
 
@@ -305,3 +116,7 @@ Podman is currently the supported container engine.
 - [ ] Event-driven registration monitoring.
 - [ ] Avahi restart recovery.
 - [ ] Systemd service and installation instructions.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
