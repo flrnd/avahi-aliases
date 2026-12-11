@@ -5,13 +5,12 @@
 
 set -euo pipefail
 
-cd /workspace/integration/fixtures
-
 setpriv \
   --reuid=avahi-aliases \
   --regid=avahi-aliases \
   --init-groups \
-  /workspace/bin/avahi-aliases &
+  /workspace/bin/avahi-aliases \
+  --config /workspace/integration/fixtures/aliases.conf &
 
 pid=$!
 
