@@ -62,6 +62,26 @@ The canonical hostname is retrieved directly from Avahi.
 
 ## Usage
 
+By default, the application loads `aliases.conf` from the working directory:
+
+```sh
+./bin/avahi-aliases
+```
+
+To specify a different configuration file, use `--config` or `-c`:
+
+```sh
+./bin/avahi-aliases --config /path/to/aliases.conf
+```
+
+Both absolute and relative paths are supported.
+
+To display the available command-line options:
+
+```sh
+./bin/avahi-aliases --help
+```
+
 For manual execution, place `aliases.conf` in the working directory and run:
 
 ```sh
@@ -82,6 +102,8 @@ The process must remain running to keep the aliases registered.
 To resolve the published aliases from other devices on the local network, refer to the [client setup guide](docs/CLIENT.md).
 
 For deployment as a managed system service, refer to the [systemd integration guide](docs/SYSTEMD.md).
+
+To resolve the published aliases from other devices on the local network, refer to the [client setup guide](docs/CLIENT.md).
 
 ## How it works
 
@@ -111,7 +133,7 @@ For development workflows, testing and debugging, refer to the [development guid
 - [x] Configuration and DNS label validation.
 - [x] Unit tests for DNS and configuration.
 - [ ] Full DNS name validation.
-- [ ] Configurable configuration file path.
+- [x] Configurable configuration file path.
 - [x] Graceful shutdown.
 - [ ] Event-driven registration monitoring.
 - [ ] Avahi restart recovery.
