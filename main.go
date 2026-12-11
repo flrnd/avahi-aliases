@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"log"
 	"os"
@@ -11,6 +12,19 @@ import (
 )
 
 func main() {
+	args, err := parseArgs(os.Args[1:])
+	if errors.Is(err, flag.ErrHelp) {
+		return
+	}
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	if args.Help {
+		printUsage()
+		return
+	}
+
 	ctx, stop := signal.NotifyContext(
 		context.Background(),
 		os.Interrupt,
@@ -18,14 +32,14 @@ func main() {
 	)
 	defer stop()
 
-	if err := run(ctx); err != nil {
+	if err := run(ctx, args.ConfigPath); err != nil {
 		stop()
 		log.Fatal(err)
 	}
 }
 
-func run(ctx context.Context) (err error) {
-	aliases, err := loadAliases("aliases.conf")
+func run(ctx context.Context, configPath string) (err error) {
+	aliases, err := loadAliases(configPath)
 	if err != nil {
 		return err
 	}
